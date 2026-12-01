@@ -255,6 +255,18 @@ class GitHub:
         return [p for m, p in self.calls if m == "PATCH" and re.search(r"/issues/\d+$", p)]
 
 
+class ReviewForm(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML is needed to parse the issue form")
+    def test_finding_choices_are_strings(self):
+        import yaml
+
+        template = TOOLS.parent / ".github/ISSUE_TEMPLATE/review-report.yml"
+        fields = yaml.safe_load(template.read_text(encoding="utf-8"))["body"]
+        options = next(field["attributes"]["options"] for field in fields if field.get("id") == "kind")
+        self.assertTrue(all(isinstance(option, str) for option in options))
+        self.assertIn("The result is genuinely new: I checked it (confirmation)", options)
+
+
 class IdField(Base):
     """#110879 put two catalogue ids in the id field and was told it was "not a problem id of the catalogue"."""
 
