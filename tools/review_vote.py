@@ -206,6 +206,15 @@ def process(issue, ids, reviewed):
     if not any(k in finding for k in (KIND_MISSTATED, KIND_LOOPHOLE, KIND_SETTLED, KIND_CONFIRM)):
         comment(num, "\n".join(head + ["The Finding field is missing or unknown; please edit the issue with the form's options."]))
         return
+    if pid not in ids:
+        # "arxiv-1 (and mo-2)": the tally reads one id per report, so say that instead of "not a problem id"
+        named = list(dict.fromkeys(t for t in (w.rstrip(".-") for w in re.findall(r"[A-Za-z0-9][\w.\-]*", pid))
+                                   if t in ids))
+        if len(named) > 1:
+            comment(num, "\n".join(head + [f"This report names {len(named)} problems (" + ", ".join(f"`{t}`" for t in named) +
+                                           "). The tally counts one problem per report: open one report for each "
+                                           "problem, or edit this issue so that the id field holds a single id."]))
+            return
     if pid not in ids and re.search(r"\.R\d+\.H\d+$", pid):
         comment(num, "\n".join(head + [f"`{pid}` is a reduction step. Use the false-step finding to report a refuted "
                                        "hypothesis and link the Lean evidence. If the original problem was misstated, report that problem."]))

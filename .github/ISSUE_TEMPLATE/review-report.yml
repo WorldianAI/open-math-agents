@@ -14,7 +14,7 @@ body:
     id: problem
     attributes:
       label: Problem or step id
-      description: As in the URL lefttosolve.com/p/<id>, e.g. erdos-1011 or Erdos142.erdos_142
+      description: As in the URL lefttosolve.com/p/<id>, e.g. erdos-1011 or Erdos142.erdos_142. One id per report: for several problems, open one report each.
     validations: { required: true }
   - type: dropdown
     id: kind

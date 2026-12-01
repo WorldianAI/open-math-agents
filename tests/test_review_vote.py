@@ -255,6 +255,43 @@ class GitHub:
         return [p for m, p in self.calls if m == "PATCH" and re.search(r"/issues/\d+$", p)]
 
 
+class IdField(Base):
+    """#110879 put two catalogue ids in the id field and was told it was "not a problem id of the catalogue"."""
+
+    def setUp(self):
+        super().setUp()
+        for p in [mock.patch.object(rv, "write"), mock.patch.object(rv, "api", return_value=[])]:
+            p.start()
+            self.addCleanup(p.stop)
+        self.said = []
+        p = mock.patch.object(rv, "comment", side_effect=lambda num, body, cs=None: self.said.append(body))
+        p.start()
+        self.addCleanup(p.stop)
+        self.ids = {"arxiv-2204.07928", "mo-344361", "Erdos142.erdos_142"}
+
+    def run_with(self, field):
+        i = issue(7)
+        i["body"] = (f"### Problem or step id\n\n{field}\n\n### Finding\n\nThe problem was already settled elsewhere\n\n"
+                     "### Evidence\n\nhttps://example.org/7\n")
+        rv.process(i, self.ids, {})
+        self.assertEqual(len(self.said), 1)
+        return self.said[0]
+
+    def test_several_catalogue_ids_get_the_one_per_report_message(self):
+        said = self.run_with("arxiv-2204.07928 (and mo-344361)")
+        self.assertIn("names 2 problems (`arxiv-2204.07928`, `mo-344361`)", said)
+        self.assertIn("one problem per report", said)
+        self.assertNotIn("is not a problem id", said)
+
+    def test_repeated_id_and_trailing_dot_are_one_problem(self):
+        said = self.run_with("Erdos142.erdos_142, Erdos142.erdos_142.")
+        self.assertIn("is not a problem id", said)
+
+    def test_unknown_id_keeps_the_catalogue_message(self):
+        said = self.run_with("arxiv-9999.99999")
+        self.assertIn("`arxiv-9999.99999` is not a problem id of the catalogue", said)
+
+
 class DecidableFirst(Base):
     """30 Nov: #88878 met every condition at 12:13 but waited behind ~2,000 reports in the round-robin, and every pass
     was cut first (time limit, write budget). Reports that can be decided now are read before all others."""
